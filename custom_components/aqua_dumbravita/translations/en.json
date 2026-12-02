@@ -1,0 +1,107 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Aqua Dumbrăvița",
+        "description": "Client code from the invoice (payment reference). Optional: portal cookies for invoices, payments and water consumption. The portal login has a human check (Cloudflare Turnstile), so Home Assistant cannot log in by itself. Log in at {portal} in Chrome, press F12 → Network, reload the page, click any request named like 'getListaContracte' or 'infoSession', and under Request Headers copy the whole value of 'Cookie' (it contains JSESSIONID=… and sl-session=…; both are needed). Home Assistant keeps the session alive; don't press Logout in the portal (just close the tab).",
+        "data": {
+          "client_code": "Client code",
+          "session_id": "Portal cookies (Cookie header)"
+        }
+      },
+      "reconfigure": {
+        "title": "Connect the portal session",
+        "description": "The portal login has a human check (Cloudflare Turnstile), so Home Assistant cannot log in by itself. Log in at {portal} in Chrome, press F12 → Network, reload the page, click any request named like 'getListaContracte' or 'infoSession', and under Request Headers copy the whole value of 'Cookie' (it contains JSESSIONID=… and sl-session=…; both are needed). Home Assistant keeps the session alive; don't press Logout in the portal (just close the tab).",
+        "data": {
+          "session_id": "Portal cookies (Cookie header)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Portal session ended",
+        "description": "The portal login has a human check (Cloudflare Turnstile), so Home Assistant cannot log in by itself. Log in at {portal} in Chrome, press F12 → Network, reload the page, click any request named like 'getListaContracte' or 'infoSession', and under Request Headers copy the whole value of 'Cookie' (it contains JSESSIONID=… and sl-session=…; both are needed). Home Assistant keeps the session alive; don't press Logout in the portal (just close the tab).",
+        "data": {
+          "session_id": "Portal cookies (Cookie header)"
+        }
+      }
+    },
+    "error": {
+      "required": "Required",
+      "session_invalid": "The portal refused these cookies. Copy the whole Cookie header (JSESSIONID and sl-session) right after logging in.",
+      "wrong_client": "This client code is not on the logged-in portal account.",
+      "cannot_connect": "Could not reach the portal."
+    },
+    "abort": {
+      "already_configured": "This client code is already added.",
+      "reauth_successful": "Session connected.",
+      "reconfigure_successful": "Session connected."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Links",
+        "description": "Address for the HA Session Bridge browser extension (keep it private): {bridge_url}\n\nBase URL for the invoice PDF links (e.g. https://ha.example.com). Empty = Home Assistant's own URL.",
+        "data": {
+          "link_base_url": "Base URL",
+          "browser_panel": "Home Assistant browser page (default /app/db21ed7f_chromium)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "index_window": {
+        "name": "Index window open"
+      },
+      "payment_due": {
+        "name": "Payment due"
+      },
+      "portal_session": {
+        "name": "Portal session"
+      }
+    },
+    "sensor": {
+      "index_deadline": {
+        "name": "Index deadline"
+      },
+      "index_days_left": {
+        "name": "Days left to send index"
+      },
+      "balance": {
+        "name": "Balance"
+      },
+      "amount_due": {
+        "name": "Amount to pay"
+      },
+      "latest_invoice": {
+        "name": "Latest invoice"
+      },
+      "last_payment": {
+        "name": "Last payment"
+      },
+      "paid_this_year": {
+        "name": "Paid this year"
+      },
+      "meter_index": {
+        "name": "Meter index"
+      },
+      "last_consumption": {
+        "name": "Last consumption"
+      },
+      "consumption_this_year": {
+        "name": "Water this year"
+      },
+      "last_reading": {
+        "name": "Last meter reading"
+      },
+      "contract": {
+        "name": "Contract"
+      }
+    },
+    "switch": {
+      "index_sent": {
+        "name": "Index sent this month"
+      }
+    }
+  }
+}

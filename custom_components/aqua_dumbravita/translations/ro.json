@@ -1,0 +1,107 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Aqua Dumbrăvița",
+        "description": "Codul de client de pe factură (referința plății). Opțional: cookie-urile portalului pentru facturi, plăți și consum. Autentificarea în portal are o verificare anti-robot (Cloudflare Turnstile), deci Home Assistant nu se poate autentifica singur. Autentifică-te la {portal} în Chrome, apasă F12 → Network, reîncarcă pagina, dă clic pe o cerere ca 'getListaContracte' sau 'infoSession' și la Request Headers copiază toată valoarea 'Cookie' (conține JSESSIONID=… și sl-session=…; sunt necesare amândouă). Home Assistant ține sesiunea activă; nu apăsa Logout în portal (închide doar fila).",
+        "data": {
+          "client_code": "Cod client",
+          "session_id": "Cookie-uri portal (antetul Cookie)"
+        }
+      },
+      "reconfigure": {
+        "title": "Conectează sesiunea portalului",
+        "description": "Autentificarea în portal are o verificare anti-robot (Cloudflare Turnstile), deci Home Assistant nu se poate autentifica singur. Autentifică-te la {portal} în Chrome, apasă F12 → Network, reîncarcă pagina, dă clic pe o cerere ca 'getListaContracte' sau 'infoSession' și la Request Headers copiază toată valoarea 'Cookie' (conține JSESSIONID=… și sl-session=…; sunt necesare amândouă). Home Assistant ține sesiunea activă; nu apăsa Logout în portal (închide doar fila).",
+        "data": {
+          "session_id": "Cookie-uri portal (antetul Cookie)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sesiunea portalului s-a încheiat",
+        "description": "Autentificarea în portal are o verificare anti-robot (Cloudflare Turnstile), deci Home Assistant nu se poate autentifica singur. Autentifică-te la {portal} în Chrome, apasă F12 → Network, reîncarcă pagina, dă clic pe o cerere ca 'getListaContracte' sau 'infoSession' și la Request Headers copiază toată valoarea 'Cookie' (conține JSESSIONID=… și sl-session=…; sunt necesare amândouă). Home Assistant ține sesiunea activă; nu apăsa Logout în portal (închide doar fila).",
+        "data": {
+          "session_id": "Cookie-uri portal (antetul Cookie)"
+        }
+      }
+    },
+    "error": {
+      "required": "Obligatoriu",
+      "session_invalid": "Portalul refuză aceste cookie-uri. Copiază tot antetul Cookie (JSESSIONID și sl-session) imediat după autentificare.",
+      "wrong_client": "Codul de client nu aparține contului autentificat.",
+      "cannot_connect": "Portalul nu răspunde."
+    },
+    "abort": {
+      "already_configured": "Codul de client este deja adăugat.",
+      "reauth_successful": "Sesiune conectată.",
+      "reconfigure_successful": "Sesiune conectată."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Linkuri",
+        "description": "Adresa pentru extensia HA Session Bridge (păstreaz-o privată): {bridge_url}\n\nAdresa de bază pentru linkurile PDF (ex. https://ha.exemplu.ro). Gol = adresa Home Assistant.",
+        "data": {
+          "link_base_url": "Adresă de bază",
+          "browser_panel": "Pagina browserului HA (implicit /app/db21ed7f_chromium)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "index_window": {
+        "name": "Perioadă transmitere index"
+      },
+      "payment_due": {
+        "name": "De plată"
+      },
+      "portal_session": {
+        "name": "Sesiune portal"
+      }
+    },
+    "sensor": {
+      "index_deadline": {
+        "name": "Termen index"
+      },
+      "index_days_left": {
+        "name": "Zile rămase pentru index"
+      },
+      "balance": {
+        "name": "Sold"
+      },
+      "amount_due": {
+        "name": "Sumă de plată"
+      },
+      "latest_invoice": {
+        "name": "Ultima factură"
+      },
+      "last_payment": {
+        "name": "Ultima plată"
+      },
+      "paid_this_year": {
+        "name": "Plătit anul acesta"
+      },
+      "meter_index": {
+        "name": "Index contor"
+      },
+      "last_consumption": {
+        "name": "Ultimul consum"
+      },
+      "consumption_this_year": {
+        "name": "Apă anul acesta"
+      },
+      "last_reading": {
+        "name": "Ultima citire"
+      },
+      "contract": {
+        "name": "Contract"
+      }
+    },
+    "switch": {
+      "index_sent": {
+        "name": "Index transmis luna aceasta"
+      }
+    }
+  }
+}

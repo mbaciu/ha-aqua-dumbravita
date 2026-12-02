@@ -1,0 +1,18 @@
+{
+  "domain": "aqua_dumbravita",
+  "name": "Aqua Dumbrăvița (apă-canal)",
+  "codeowners": [
+    "@mbaciu"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "http",
+    "webhook"
+  ],
+  "documentation": "https://github.com/mbaciu/ha-aqua-dumbravita",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/mbaciu/ha-aqua-dumbravita/issues",
+  "requirements": [],
+  "version": "0.3.0"
+}
