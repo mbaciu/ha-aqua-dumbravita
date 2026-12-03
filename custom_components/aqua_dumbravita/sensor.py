@@ -84,7 +84,7 @@ class Balance(_Money):
     @property
     def extra_state_attributes(self):
         d = self.data
-        return {**payment_attrs(self._entry), "credit": d.credit, "amount_due": d.amount_due,
+        return {**payment_attrs(self._entry), "credit": d.credit, "amount_due": d.amount_due, "overdue": d.overdue,
                 "payments_in_progress": d.in_progress} if d else {}
 
 

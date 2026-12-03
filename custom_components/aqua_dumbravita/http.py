@@ -1,4 +1,10 @@
-"""Serves invoice PDFs from the portal through Home Assistant (auth or signed link)."""
+"""Serves invoice PDFs through Home Assistant (auth or signed link).
+
+When the PDF can't be fetched the link still leads somewhere useful:
+  * session ended -> the phone fill page (log in; the HA browser opens the portal login itself),
+  * the portal has no file yet / other error -> the portal's own invoices page.
+PDFs fetched before are served from memory, also while the session is down.
+"""
 from __future__ import annotations
 
 from http import HTTPStatus
@@ -7,8 +13,8 @@ from aiohttp import web
 
 from homeassistant.components.http import HomeAssistantView
 
-from .api import AquaError
-from .const import DOMAIN
+from .api import AquaError, AquaSessionExpired
+from .const import DOMAIN, INVOICES_URL
 
 
 class AquaInvoiceView(HomeAssistantView):
@@ -22,16 +28,26 @@ class AquaInvoiceView(HomeAssistantView):
         coordinator = getattr(entry, "runtime_data", None) if entry and entry.domain == DOMAIN else None
         if coordinator is None:
             return web.Response(status=HTTPStatus.NOT_FOUND)
+        cached = getattr(coordinator, "_pdf_cache", {}).get(invoice_id)
+        if cached is None and getattr(coordinator, "session_dead", False):
+            return self._login(hass, coordinator)
         try:
-            pdf = await coordinator.async_get_pdf(invoice_id)
+            pdf = cached or await coordinator.async_get_pdf(invoice_id)
         except KeyError:
             return web.Response(status=HTTPStatus.NOT_FOUND)
-        except AquaError as err:
-            return web.Response(status=HTTPStatus.BAD_GATEWAY,
-                                text=f"Portal unavailable ({err}). Log in again at the Aqua portal and reconnect.")
-        number = next((i.number for i in coordinator.data.invoices if str(i.id) == invoice_id), invoice_id)
+        except AquaSessionExpired:
+            return self._login(hass, coordinator)
+        except AquaError:
+            raise web.HTTPFound(INVOICES_URL)
+        number = next((i.number for i in coordinator.data.invoices if str(i.id) == invoice_id), invoice_id).replace(" ", "-")
         return web.Response(
             body=pdf, content_type="application/pdf",
-            headers={"Content-Disposition": f'inline; filename="Aqua-{number.replace(" ", "-")}.pdf"',
+            headers={"Content-Disposition": f'inline; filename="Aqua-{number}.pdf"',
                      "Cache-Control": "private, max-age=86400"},
         )
+
+    @staticmethod
+    def _login(hass, coordinator) -> web.Response:
+        """Session gone: ask the HA browser for a login and send the phone to the fill page."""
+        hass.data[f"{DOMAIN}_login_requested"] = True
+        raise web.HTTPFound(coordinator.fill_url())

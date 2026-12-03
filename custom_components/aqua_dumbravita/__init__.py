@@ -57,7 +57,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: AquaConfigEntry) -> bool
         if not hass.data.get(f"{DOMAIN}_view"):
             hass.http.register_view(AquaInvoiceView())
             hass.data[f"{DOMAIN}_view"] = True
-        session = async_create_clientsession(hass, cookie_jar=CookieJar())
+        session = async_create_clientsession(hass, auto_cleanup=False, cookie_jar=CookieJar())
+        entry.async_on_unload(session.close)  # own session: closed with the entry
         client = AquaClient(session, entry.data[CONF_SESSION], entry.data[CONF_CLIENT_CODE])
         coordinator = AquaCoordinator(hass, entry, client)
         await coordinator.async_load_cache()  # last read shows at once, even without the portal

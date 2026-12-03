@@ -20,9 +20,11 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .api import AquaClient, AquaData, AquaError, AquaSessionExpired, Invoice, data_from_dict, data_to_dict
-from .schedule import next_read_due
+from .session_keeper import SessionKeeper
+from .schedule import next_invoice_expected, next_read_due
 from .fill import signed_fill_url
 from .const import (
+    CONF_SESSION,
     CONF_BASE_URL, DOMAIN, EVENT_NEW_INVOICE, EVENT_SESSION_EXPIRED, FULL_REFRESH, INVOICE_VIEW_URL,
     INVOICES_URL, KEEPALIVE_INTERVAL, SIGNED_URL_RENEW, SIGNED_URL_TTL,
 )
@@ -34,6 +36,7 @@ class AquaCoordinator(DataUpdateCoordinator[AquaData | None]):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry, client: AquaClient) -> None:
         super().__init__(hass, _LOGGER, config_entry=entry, name=DOMAIN, update_interval=KEEPALIVE_INTERVAL)
         self.client = client
+        self.keeper = SessionKeeper(hass, DOMAIN, entry, CONF_SESSION, "aquadumbravita-portal.emsys.ro", "Aqua Dumbrăvița")
         self.session_ok = False
         self.session_user: str | None = None
         self.last_full: datetime | None = None
@@ -48,7 +51,8 @@ class AquaCoordinator(DataUpdateCoordinator[AquaData | None]):
 
     # ---- links -------------------------------------------------------------------------
     def pdf_url(self, invoice: Invoice | None) -> str | None:
-        if invoice is None or not invoice.has_pdf or invoice.id is None:
+        # also before the portal has attached the file: the view then sends you to the portal
+        if invoice is None or invoice.id is None:
             return None
         key, now = str(invoice.id), dt_util.utcnow()
         cached = self._signed.get(key)
@@ -74,6 +78,7 @@ class AquaCoordinator(DataUpdateCoordinator[AquaData | None]):
 
     # ---- cache / schedule ----------------------------------------------------------------
     async def async_load_cache(self) -> None:
+        await self.keeper.restore(self.client._session.cookie_jar, self.client.set_session_id)
         raw = await self._store.async_load() or {}
         self._known = raw
         self._asked_for = raw.get("asked_for")
@@ -88,6 +93,11 @@ class AquaCoordinator(DataUpdateCoordinator[AquaData | None]):
         if self.data is not None:
             payload["data"] = data_to_dict(self.data)
         await self._store.async_save(payload)
+
+    @property
+    def invoice_expected(self):
+        d = self.data
+        return next_invoice_expected([i.issued for i in d.invoices if i.issued and i.amount > 0]) if d else None
 
     @property
     def read_due(self):
@@ -118,6 +128,7 @@ class AquaCoordinator(DataUpdateCoordinator[AquaData | None]):
                 self.session_user = info.get("userName")
                 data = self.data
         except AquaSessionExpired as err:
+            await self.keeper.ended(str(err))
             _LOGGER.info("Aqua Dumbrăvița portal session ended (%s); showing cached data", err)
             self.session_ok, self.session_dead = False, True
             self.expired_at = now
@@ -126,6 +137,8 @@ class AquaCoordinator(DataUpdateCoordinator[AquaData | None]):
             return self.data
         except AquaError as err:
             raise UpdateFailed(str(err)) from err
+        await self.keeper.alive()
+        await self.keeper.save(self.client._session.cookie_jar)
         self.session_ok, self.session_dead, self.expired_at = True, False, None
         return data
 

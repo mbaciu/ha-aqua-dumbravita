@@ -153,8 +153,19 @@ class AquaData:
         return round(-self.balance, 2) if self.balance < 0 else 0.0
 
     @property
-    def amount_due(self) -> float:
+    def overdue(self) -> float:
+        """What the portal calls "facturi scadente": the part already past its due date."""
         return round(max(self.due, 0.0), 2)
+
+    @property
+    def amount_due(self) -> float:
+        """Amount to pay now: the open balance of unpaid invoices (also before their due date),
+        never more than the account balance (a credit pays part of an invoice), minus payments
+        still being processed. getFactScadente alone stays 0 until the due date has passed."""
+        owed = sum(i.remaining for i in self.invoices if i.unpaid)
+        positive = max(self.balance, 0.0)
+        open_now = min(positive, owed) if owed > 0 else positive
+        return round(max(max(self.due, 0.0), open_now - max(self.in_progress, 0.0), 0.0), 2)
 
     @property
     def sorted_invoices(self) -> list[Invoice]:

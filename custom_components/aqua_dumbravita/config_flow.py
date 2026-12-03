@@ -26,7 +26,7 @@ PLACEHOLDERS = {
 
 
 async def validate_session(hass, session_id: str, code: str) -> dict[str, str]:
-    session = async_create_clientsession(hass, cookie_jar=CookieJar())
+    session = async_create_clientsession(hass, auto_cleanup=False, cookie_jar=CookieJar())
     client = AquaClient(session, session_id, code)
     try:
         await client.check()
