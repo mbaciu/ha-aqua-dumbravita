@@ -48,6 +48,65 @@ keyboard, password manager and clipboard don't reach it):
 **Reconnect now:** action `aqua_dumbravita.request_login` asks for a fresh session immediately (sends the
 notification with the fill link and makes the extension open the login page).
 
+### Login notification with quiet hours (example)
+
+The integration only fires `aqua_dumbravita_session_expired`; the phone notification is your own automation.
+A read can become due right after midnight, so this example notifies only between 11:00 and 21:00.
+A request at night is dropped, and at 11:00 the automation calls `aqua_dumbravita.request_login` if the session
+is still off and a read is due. That fires the event again with a fresh fill link, because the
+link from the night expires after 2 h. A manual "Reconnect now" (`read_due: requested`) gets
+through at any hour. Change `notify.mobile_app_your_phone` and the session sensor's entity id
+(Settings → Entities) to match your setup.
+
+```yaml
+alias: Aqua Dumbrăvița login needed
+mode: queued
+triggers:
+  - trigger: event
+    event_type: aqua_dumbravita_session_expired
+    id: event
+  - trigger: time
+    at: "11:00:00"
+    id: morning
+actions:
+  - if:
+      - condition: trigger
+        id: morning
+    then:
+      - if:
+          - condition: state
+            entity_id: binary_sensor.aqua_dumbravita_portal_session
+            state: "off"
+          - condition: template
+            value_template: >-
+              {{ (state_attr('binary_sensor.aqua_dumbravita_portal_session', 'next_read_due') or '9999')
+                 <= now().date().isoformat() }}
+        then:
+          - action: aqua_dumbravita.request_login
+      - stop: Morning check done
+  - condition: or
+    conditions:
+      - condition: time
+        after: "11:00:00"
+        before: "21:00:00"
+      - condition: template
+        value_template: "{{ trigger.event.data.read_due == 'requested' }}"
+  - action: notify.mobile_app_your_phone
+    data:
+      title: "Aqua Dumbrăvița: log in for the read"
+      message: A read is due and the portal session has ended.
+      data:
+        tag: aqua_dumbravita_session_expired
+        clickAction: "{{ trigger.event.data.fill_url or '/app/db21ed7f_chromium' }}"
+        actions:
+          - action: URI
+            title: Fill login
+            uri: "{{ trigger.event.data.fill_url or '/app/db21ed7f_chromium' }}"
+          - action: URI
+            title: Open the HA browser
+            uri: /app/db21ed7f_chromium
+```
+
 **Alternatives:** the same extension in your desktop Chrome/Edge/Firefox (Options page instead
 of `config.js`), or paste the whole `Cookie` request header into Configure → Reconfigure.
 
